@@ -1,4 +1,4 @@
-from collections import defaultdict
+from collections import defaultdict, Counter
 from bisect import bisect_right,bisect_left,bisect
 import random
 from itertools import accumulate
@@ -116,8 +116,20 @@ def solve():
     print(ans)
 
     
-      
-      
+def solve2():
+    s=open("input.txt").read().strip()
+    cnt=Counter(s)
+    ans=cur=0
+    for _ in range(len(s)):
+        for d in range(6,0,-1):
+            c=(cur+d)%6
+            ch="roygbv"[c]
+            if cnt[ch]:
+                cnt[ch]-=1
+                ans+=d
+                cur=c
+                break
+    print(ans)
       
       
 
@@ -126,7 +138,7 @@ def solve():
 
 def main():
     for _ in range(ipt() if MT else 1):
-        (solve())  
+        (solve2())  
 
 # region fastio
 
