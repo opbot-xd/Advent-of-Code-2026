@@ -1,4 +1,6 @@
-from collections import defaultdict
+from collections import defaultdict,deque
+import heapq
+from functools import lru_cache
 from bisect import bisect_right,bisect_left,bisect
 import random
 from itertools import accumulate
@@ -240,7 +242,163 @@ def solve():
     print(ans)
     
       
+def solve2():
+    data=sys.stdin.read().splitlines()
+    grids=[]
+    g=[]
+    for s in data:
+        if s.strip():
+            g.append(s.strip())
+        elif g:
+            grids.append(g)
+            g=[]
+    if g:
+        grids.append(g)
 
+    ans=1
+
+    for g in grids:
+        n=len(g)
+        m=len(g[0])
+        robots=[]
+        shelters=[]
+
+        for i in range(n):
+            for j in range(m):
+                if g[i][j]=='@':
+                    robots.append(i*m+j)
+                elif g[i][j]=='S':
+                    shelters.append(i*m+j)
+
+        k=len(robots)
+        if k>len(shelters):
+            print(-1)
+            return
+
+        cells=n*m
+        dirs=[(-1,0),(1,0),(0,-1),(0,1)]
+        nxt=[[-1]*cells for _ in range(4)]
+
+        for i in range(n):
+            for j in range(m):
+                u=i*m+j
+                if g[i][j]=='#':
+                    continue
+                for d,(dx,dy) in enumerate(dirs):
+                    x,y=i+dx,j+dy
+                    if 0<=x<n and 0<=y<m and g[x][y]!='#':
+                        nxt[d][u]=x*m+y
+
+        ds=[[INF]*len(shelters) for _ in range(cells)]
+
+        for j,st in enumerate(shelters):
+            ds[st][j]=0
+            q=deque([st])
+            while q:
+                u=q.popleft()
+                x,y=divmod(u,m)
+                for dx,dy in dirs:
+                    nx,ny=x+dx,y+dy
+                    if 0<=nx<n and 0<=ny<m:
+                        v=nx*m+ny
+                        if g[nx][ny]!='#' and ds[v][j]==INF:
+                            ds[v][j]=ds[u][j]+1
+                            q.append(v)
+
+        @lru_cache(None)
+        def heuristic(state):
+            a=[[ds[p][j] for j in range(len(shelters))] for p in state]
+            vals=sorted(set(x for row in a for x in row if x<INF))
+
+            def possible(mx):
+                match=[-1]*len(shelters)
+
+                def dfs(i,vis):
+                    for j in range(len(shelters)):
+                        if a[i][j]<=mx and not vis[j]:
+                            vis[j]=1
+                            if match[j]==-1 or dfs(match[j],vis):
+                                match[j]=i
+                                return True
+                    return False
+
+                order=sorted(range(k),key=lambda i:sum(x<=mx for x in a[i]))
+                for i in order:
+                    if not dfs(i,[False]*len(shelters)):
+                        return False
+                return True
+
+            lo,hi=0,len(vals)-1
+            res=INF
+            while lo<=hi:
+                mid=(lo+hi)//2
+                if possible(vals[mid]):
+                    res=vals[mid]
+                    hi=mid-1
+                else:
+                    lo=mid+1
+            return res
+
+        def move(state,d):
+            occ=set(state)
+            if d==0:
+                order=sorted(state,key=lambda p:p//m)
+            elif d==1:
+                order=sorted(state,key=lambda p:-(p//m))
+            elif d==2:
+                order=sorted(state,key=lambda p:p%m)
+            else:
+                order=sorted(state,key=lambda p:-(p%m))
+
+            for u in order:
+                occ.remove(u)
+                v=nxt[d][u]
+                if v!=-1 and v not in occ:
+                    occ.add(v)
+                else:
+                    occ.add(u)
+
+            return tuple(sorted(occ))
+
+        start=tuple(sorted(robots))
+        target=set(shelters)
+
+        pq=[(heuristic(start),0,start)]
+        dist={start:0}
+        res=-1
+
+        while pq:
+            f,neg_g,state=heapq.heappop(pq)
+            cd=-neg_g
+
+            if dist.get(state)!=cd:
+                continue
+
+            if all(p in target for p in state):
+                res=cd
+                break
+
+            for d in range(4):
+                ns=move(state,d)
+                if ns==state:
+                    continue
+
+                ng=cd+1
+                if ng<dist.get(ns,INF):
+                    h=heuristic(ns)
+                    if h==INF:
+                        continue
+                    dist[ns]=ng
+                    heapq.heappush(pq,(ng+h,-ng,ns))
+
+        if res==-1:
+            print(-1)
+            return
+
+        print("Region:",res)
+        ans*=res
+
+    print(ans)
       
 
 
@@ -248,7 +406,7 @@ def solve():
 
 def main():
     for _ in range(ipt() if MT else 1):
-        (solve())  
+        (solve2())  
 
 # region fastio
 
